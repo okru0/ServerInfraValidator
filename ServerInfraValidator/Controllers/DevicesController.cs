@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ServerInfraValidator.Data;
+using ServerInfraValidator.DTOs;
 using ServerInfraValidator.Models;
+using ServerInfraValidator.Services;
 
 namespace ServerInfraValidator.Controllers
 {
@@ -10,67 +12,60 @@ namespace ServerInfraValidator.Controllers
     public class DevicesController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly RackValidationService _validationService;
 
-        public DevicesController(AppDbContext context)
+        public DevicesController(AppDbContext context, RackValidationService validationService)
         {
             _context = context;
+            _validationService = validationService;
         }
 
         [HttpPost("add-to-rack")]
-        public async Task<IActionResult> AddDeviceToRack([FromBody] Device newDevice)
+        public async Task<IActionResult> AddDeviceToRack([FromBody] DeviceUpsertDto dto)
         {
-            // 1. Pobieramy szafę z bazy, by sprawdzić jej parametry
-            var rack = await _context.Racks.FindAsync(newDevice.RackId);
-            if (rack == null)
-                return NotFound("Nie znaleziono szafy o podanym ID.");
+            var validation = await _validationService.ValidateDevicePlacementAsync(dto);
+            if (!validation.IsValid)
+                return BadRequest(validation.ErrorMessage);
 
-            // Wyliczamy, na którym U kończy się nasze urządzenie 
-            // (np. Start 10, Wysokość 2 -> zajmuje U10 i U11, więc koniec to 11)
-            int newDeviceEndU = newDevice.StartU + newDevice.HeightInU - 1;
-
-            // WALIDACJA 1: Czy urządzenie w ogóle mieści się w gabarytach szafy?
-            if (newDevice.StartU < 1 || newDeviceEndU > rack.CapacityU)
+            var newDevice = new Device
             {
-                return BadRequest($"Błąd walidacji: Urządzenie wystaje poza szafę! Szafa ma {rack.CapacityU}U.");
-            }
+                RackId = dto.RackId,
+                Name = dto.Name,
+                Type = dto.Type,
+                StartU = dto.StartU,
+                HeightInU = dto.HeightInU,
+                PowerDrawW = dto.PowerDrawW,
+                WeightKg = dto.WeightKg,
+                MaxOutputPowerW = dto.MaxOutputPowerW
+            };
 
-            // 2. Pobieramy wszystkie inne urządzenia, które już wiszą w tej szafie
-            var existingDevices = await _context.Devices
-                .Where(d => d.RackId == newDevice.RackId)
-                .ToListAsync();
-
-            // WALIDACJA 2: Sprawdzamy kolizję (nakładanie się przedziałów matematycznych)
-            foreach (var device in existingDevices)
-            {
-                int existingEndU = device.StartU + device.HeightInU - 1;
-
-                // Matematyczny warunek nakładania się dwóch odcinków (A i B) to:
-                // StartA <= KoniecB ORAZ KoniecA >= StartB
-                bool isOverlap = newDevice.StartU <= existingEndU && newDeviceEndU >= device.StartU;
-
-                if (isOverlap)
-                {
-                    return BadRequest($"Kolizja U! Próbujesz wstawić na jednostkach U{newDevice.StartU}-U{newDeviceEndU}, " +
-                                      $"ale koliduje to z '{device.Name}' (zajmuje U{device.StartU}-U{existingEndU}).");
-                }
-            }
-
-            // WALIDACJA 3: Bilans mocy (Power Draw)
-            // Sumujemy pobór mocy wszystkich urządzeń zamontowanych już w szafie
-            int currentPowerDraw = existingDevices.Sum(d => d.PowerDrawW);
-
-            if (currentPowerDraw + newDevice.PowerDrawW > rack.MaxPowerCapacityW)
-            {
-                return BadRequest($"Błąd walidacji: Przekroczono limit mocy szafy! " +
-                                  $"Szafa pozwala na maksymalnie {rack.MaxPowerCapacityW}W. " +
-                                  $"Obecnie zużywa {currentPowerDraw}W, a próbujesz dodać sprzęt o poborze {newDevice.PowerDrawW}W.");
-            }
-
-            // 3. Brak kolizji i limit mocy zachowany - montujemy sprzęt w szafie
             _context.Devices.Add(newDevice);
             await _context.SaveChangesAsync();
 
-            return Ok($"Sukces! '{newDevice.Name}' zostało poprawnie zamontowane w szafie.");
+            return Ok(newDevice);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateDevice(int id, [FromBody] DeviceUpsertDto dto)
+        {
+            var device = await _context.Devices.FindAsync(id);
+            if (device == null) return NotFound("Nie znaleziono urządzenia.");
+
+            var validation = await _validationService.ValidateDevicePlacementAsync(dto, excludeDeviceId: id);
+            if (!validation.IsValid)
+                return BadRequest(validation.ErrorMessage);
+
+            device.RackId = dto.RackId;
+            device.Name = dto.Name;
+            device.Type = dto.Type;
+            device.StartU = dto.StartU;
+            device.HeightInU = dto.HeightInU;
+            device.PowerDrawW = dto.PowerDrawW;
+            device.WeightKg = dto.WeightKg;
+            device.MaxOutputPowerW = dto.MaxOutputPowerW;
+
+            await _context.SaveChangesAsync();
+            return Ok(device);
         }
 
         [HttpDelete("{id}")]
@@ -79,7 +74,6 @@ namespace ServerInfraValidator.Controllers
             var device = await _context.Devices.FindAsync(id);
             if (device == null) return NotFound("Nie znaleziono urządzenia.");
 
-            // Najpierw usuwamy kable podpięte do tego urządzenia (wymóg DeleteBehavior.Restrict)
             var powerConns = await _context.PowerConnections
                 .Where(c => c.ConsumerDeviceId == id || c.ProviderDeviceId == id)
                 .ToListAsync();

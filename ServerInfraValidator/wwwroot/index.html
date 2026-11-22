@@ -1,0 +1,394 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ServerInfraValidator – Projektowanie i walidacja infrastruktury</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">▣</span>
+            <div>
+                <h1>ServerInfraValidator</h1>
+                <span class="subtitle">Walidacja szaf 19" • Analiza SPOF &amp; N-1</span>
+            </div>
+        </div>
+
+        <div class="topbar-controls">
+            <select id="rackSelect" title="Wybierz szafę serwerową"></select>
+            <button id="btnNewRack" class="btn btn-secondary">+ Nowa szafa</button>
+            <button id="btnSeedDemo" class="btn btn-primary">Załaduj dane Demo</button>
+            <a href="/swagger" target="_blank" class="btn btn-ghost">API / Swagger</a>
+        </div>
+    </header>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <main class="workspace">
+        <!-- LEWA KOLUMNA: WIZUALIZACJA SZAFY RACK U-PO-U -->
+        <section class="panel rack-panel">
+            <div class="panel-header">
+                <div>
+                    <h2 id="rackTitle">Brak wybranej szafy</h2>
+                    <span id="rackSubtitle" class="muted">Kliknij wolny slot U, aby wstawić urządzenie, lub kliknij sprzęt, aby edytować.</span>
+                </div>
+                <button id="btnDeleteRack" class="btn btn-danger btn-sm hidden">Usuń szafę</button>
+            </div>
+
+            <div class="legend">
+                <span class="legend-item"><i class="dot type-0"></i>Serwer</span>
+                <span class="legend-item"><i class="dot type-1"></i>Switch</span>
+                <span class="legend-item"><i class="dot type-2"></i>PDU</span>
+                <span class="legend-item"><i class="dot type-3"></i>UPS</span>
+                <span class="legend-item"><i class="dot type-4"></i>Router</span>
+            </div>
+
+            <div id="rackChassis" class="rack-chassis">
+                <div class="empty-state">Załaduj dane Demo lub utwórz nową szafę.</div>
+            </div>
+        </section>
+
+        <!-- PRAWA KOLUMNA: METRYKI + ZAKŁADKI STEROWANIA -->
+        <section class="right-column">
+            <!-- KARTY METRYK -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span>Przestrzeń (U)</span>
+                        <strong id="metricUVal">0 / 0 U</strong>
+                    </div>
+                    <div class="progress-track"><div id="metricUBar" class="progress-fill"></div></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span>Pobór mocy (W)</span>
+                        <strong id="metricPowerVal">0 / 0 W</strong>
+                    </div>
+                    <div class="progress-track"><div id="metricPowerBar" class="progress-fill"></div></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span>Udźwig (kg)</span>
+                        <strong id="metricWeightVal">0 / 0 kg</strong>
+                    </div>
+                    <div class="progress-track"><div id="metricWeightBar" class="progress-fill"></div></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-top">
+                        <span>Chłodzenie (BTU/h)</span>
+                        <strong id="metricBtuVal">0 / 0 BTU/h</strong>
+                    </div>
+                    <div class="progress-track"><div id="metricBtuBar" class="progress-fill"></div></div>
+                </div>
+            </div>
+
+            <!-- ZAKŁADKI -->
+            <div class="panel tabs-panel">
+                <div class="tabs-nav">
+                    <button class="tab-btn active" data-tab="tab-spof">
+                        Raport SPOF i N-1 <span id="spofBadge" class="badge badge-neutral">0</span>
+                    </button>
+                    <button class="tab-btn" data-tab="tab-topology">Graf topologii</button>
+                    <button class="tab-btn" data-tab="tab-devices">Urządzenia (Montaż / Edycja)</button>
+                    <button class="tab-btn" data-tab="tab-cables">Okablowanie (Zasilanie i Sieć)</button>
+                    <button class="tab-btn" data-tab="tab-catalog">Katalog sprzętu</button>
+                    <button class="tab-btn" data-tab="tab-floorplan">Plan pokoju 2D</button>
+                </div>
+
+                <!-- ZAKŁADKA 1: RAPORT SPOF -->
+                <div id="tab-spof" class="tab-content active">
+                    <div id="spofStatusBanner" class="status-banner neutral">
+                        Wybierz szafę, aby uruchomić analizę redundancji.
+                    </div>
+
+                    <div id="spofPowerSection" class="spof-section hidden">
+                        <h3>Analiza obciążenia zasilania (Stan normalny i awaria N-1)</h3>
+                        <ul id="spofPowerWarnings" class="warning-list"></ul>
+                    </div>
+
+                    <div class="spof-section">
+                        <h3>Audyt serwerów w szafie</h3>
+                        <div id="spofDeviceReports" class="device-reports-list"></div>
+                    </div>
+                </div>
+
+                <!-- ZAKŁADKA: GRAF TOPOLOGII I SYMULATOR N-1 -->
+                <div id="tab-topology" class="tab-content">
+                    <div class="topo-toolbar">
+                        <div class="topo-mode-group">
+                            <button type="button" id="btnTopoPower" class="btn btn-primary btn-sm">⚡ Topologia zasilania</button>
+                            <button type="button" id="btnTopoNet" class="btn btn-secondary btn-sm">🌐 Topologia sieci</button>
+                        </div>
+                        <button type="button" id="btnTopoReset" class="btn btn-danger btn-sm hidden">↺ Resetuj symulację awarii</button>
+                    </div>
+
+                    <div id="topoSimBanner" class="topo-banner">
+                        Kliknij dowolne urządzenie na grafie, aby zasymulować jego awarię (test N-1 na żywo).
+                    </div>
+
+                    <div class="topo-legend">
+                        <span class="legend-item"><i class="dot" style="background:#22c55e;"></i>Sprawne / Redundantne</span>
+                        <span class="legend-item"><i class="dot" style="background:#ef4444;"></i>SPOF / Brak zasilania lub sieci</span>
+                        <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i>Przeciążenie PDU/UPS (N-1)</span>
+                    </div>
+
+                    <div id="topologyCanvas" class="topology-canvas"></div>
+                </div>
+
+                <!-- ZAKŁADKA 2: URZĄDZENIA -->
+                <div id="tab-devices" class="tab-content">
+                    <div class="catalog-picker">
+                        <select id="templateSelect" title="Wybierz model z katalogu SQL">
+                            <option value="">— Wybierz model z katalogu sprzętu —</option>
+                        </select>
+                        <button type="button" id="btnApplyTemplate" class="btn btn-secondary btn-sm">Wczytaj parametry</button>
+                    </div>
+
+                    <form id="deviceForm" class="form-grid">
+                        <input type="hidden" id="devId" />
+                        <div class="form-group full">
+                            <label for="devName">Nazwa urządzenia</label>
+                            <input type="text" id="devName" placeholder="np. Dell PowerEdge R750 (DB-02)" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="devType">Typ urządzenia</label>
+                            <select id="devType">
+                                <option value="0">Serwer (Server)</option>
+                                <option value="1">Switch sieciowy (Switch)</option>
+                                <option value="2">Listwa zasilająca (PDU)</option>
+                                <option value="3">Zasilacz awaryjny (UPS)</option>
+                                <option value="4">Router brzegowy (Router)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="devStartU">Pozycja startowa (Start U)</label>
+                            <input type="number" id="devStartU" min="1" max="48" value="1" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="devHeightU">Wysokość (U)</label>
+                            <input type="number" id="devHeightU" min="1" max="20" value="2" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="devPowerW">Pobór mocy (W)</label>
+                            <input type="number" id="devPowerW" min="0" value="500" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="devWeightKg">Waga (kg)</label>
+                            <input type="number" id="devWeightKg" min="0" step="0.5" value="20" required />
+                        </div>
+
+                        <div class="form-group" id="maxOutGroup">
+                            <label for="devMaxOutW">Moc wyjściowa PDU/UPS (W)</label>
+                            <input type="number" id="devMaxOutW" min="0" value="0" />
+                        </div>
+
+                        <div id="deviceFormError" class="inline-error full hidden"></div>
+
+                        <div class="form-actions full">
+                            <button type="submit" id="btnSaveDevice" class="btn btn-primary">Zamontuj w szafie</button>
+                            <button type="button" id="btnCancelEdit" class="btn btn-secondary hidden">Anuluj edycję</button>
+                            <button type="button" id="btnDeleteDevice" class="btn btn-danger hidden">Usuń urządzenie</button>
+                            <button type="button" id="btnSaveAsTemplate" class="btn btn-ghost">Zapisz w katalogu</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ZAKŁADKA 3: OKABLOWANIE -->
+                <div id="tab-cables" class="tab-content">
+                    <div class="cables-grid">
+                        <div class="cable-box">
+                            <h3>⚡ Połączenia zasilania (PSU → PDU / UPS)</h3>
+                            <form id="powerConnForm" class="inline-form">
+                                <select id="powerConsumer" required title="Odbiorca prądu"></select>
+                                <span class="arrow">→</span>
+                                <select id="powerProvider" required title="Źródło prądu (PDU/UPS)"></select>
+                                <input type="text" id="powerPsuId" placeholder="np. PSU-1" value="PSU-1" required />
+                                <button type="submit" class="btn btn-primary btn-sm">Podepnij</button>
+                            </form>
+                            <div id="powerConnError" class="inline-error hidden"></div>
+                            <ul id="powerConnectionsList" class="connection-list"></ul>
+                        </div>
+
+                        <div class="cable-box">
+                            <h3>🌐 Połączenia sieciowe (NIC → Switch / Router)</h3>
+                            <form id="netConnForm" class="inline-form">
+                                <select id="netSource" required title="Urządzenie źródłowe"></select>
+                                <span class="arrow">→</span>
+                                <select id="netTarget" required title="Switch / Router"></select>
+                                <input type="text" id="netPortInfo" placeholder="np. eth0" value="eth0" required />
+                                <button type="submit" class="btn btn-primary btn-sm">Podepnij</button>
+                            </form>
+                            <div id="netConnError" class="inline-error hidden"></div>
+                            <ul id="networkConnectionsList" class="connection-list"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ZAKŁADKA 4: KATALOG SPRZĘTU -->
+                <div id="tab-catalog" class="tab-content">
+                    <div class="catalog-toolbar">
+                        <select id="catalogFilterType" title="Filtruj po typie">
+                            <option value="all">Wszystkie typy</option>
+                            <option value="0">Serwery</option>
+                            <option value="1">Switche</option>
+                            <option value="2">Listwy PDU</option>
+                            <option value="3">Zasilacze UPS</option>
+                            <option value="4">Routery</option>
+                        </select>
+                        <button type="button" id="btnSeedTemplates" class="btn btn-secondary btn-sm">
+                            Załaduj domyślne modele (17)
+                        </button>
+                    </div>
+
+                    <details class="catalog-add-box">
+                        <summary>+ Dodaj własny model do katalogu</summary>
+                        <form id="catalogForm" class="form-grid" style="margin-top: 12px;">
+                            <div class="form-group">
+                                <label for="tplManufacturer">Producent</label>
+                                <input type="text" id="tplManufacturer" placeholder="np. Dell, Cisco, APC" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="tplModel">Model</label>
+                                <input type="text" id="tplModel" placeholder="np. PowerEdge R760" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="tplType">Typ</label>
+                                <select id="tplType">
+                                    <option value="0">Serwer (Server)</option>
+                                    <option value="1">Switch sieciowy</option>
+                                    <option value="2">Listwa zasilająca (PDU)</option>
+                                    <option value="3">Zasilacz UPS</option>
+                                    <option value="4">Router brzegowy</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="tplHeightU">Wysokość (U)</label>
+                                <input type="number" id="tplHeightU" min="1" max="20" value="2" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="tplPowerW">Pobór mocy (W)</label>
+                                <input type="number" id="tplPowerW" min="0" value="750" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="tplWeightKg">Waga (kg)</label>
+                                <input type="number" id="tplWeightKg" min="0" step="0.1" value="25" required />
+                            </div>
+                            <div class="form-group" id="tplMaxOutGroup">
+                                <label for="tplMaxOutW">Moc wyjściowa PDU/UPS (W)</label>
+                                <input type="number" id="tplMaxOutW" min="0" value="0" />
+                            </div>
+                            <div class="form-group full">
+                                <label for="tplDesc">Krótki opis (opcjonalnie)</label>
+                                <input type="text" id="tplDesc" placeholder="np. 2x Xeon, 2x PSU 800W" />
+                            </div>
+                            <div class="form-actions full">
+                                <button type="submit" class="btn btn-primary btn-sm">Dodaj do bazy</button>
+                            </div>
+                        </form>
+                    </details>
+
+                    <div id="catalogList" class="catalog-list"></div>
+                </div>
+
+                <!-- ZAKŁADKA 5: PLAN POKOJU 2D -->
+                <div id="tab-floorplan" class="tab-content">
+                    <div class="floor-toolbar">
+                        <form id="roomDimsForm" class="room-dims-form">
+                            <label>
+                                Pokój:
+                                <input type="number" id="roomWidthInput" min="2" max="50" step="0.5" value="6" title="Szerokość (X) w metrach" /> m
+                            </label>
+                            <span>×</span>
+                            <label>
+                                <input type="number" id="roomLengthInput" min="2" max="50" step="0.5" value="5" title="Długość (Y) w metrach" /> m
+                            </label>
+                            <button type="submit" class="btn btn-secondary btn-sm">Zapisz wymiary</button>
+                        </form>
+                        <span id="roomSummary" class="muted"></span>
+                    </div>
+
+                    <div class="floor-controls-row">
+                        <div class="topo-mode-group">
+                            <button type="button" id="btnFpSpof" class="btn btn-primary btn-sm">Status SPOF</button>
+                            <button type="button" id="btnFpHeat" class="btn btn-secondary btn-sm">Mapa ciepła (BTU/h)</button>
+                        </div>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chkFpAisles" checked />
+                            Strefy serwisowe (zimny / ciepły korytarz)
+                        </label>
+                    </div>
+
+                    <div id="floorplanError" class="inline-error hidden" style="margin-bottom: 10px;"></div>
+
+                    <div id="floorplanCanvas" class="floor-canvas"></div>
+
+                    <div id="floorplanAdvisory" class="floor-advisory hidden"></div>
+
+                    <div id="rackLayoutBar" class="rack-layout-bar hidden">
+                        <div class="rack-layout-head">
+                            <strong id="fpSelectedName">Wybrana szafa</strong>
+                            <div class="rack-layout-head-actions">
+                                <button type="button" id="btnFpRotate" class="btn btn-secondary btn-sm">↻ Obróć 90°</button>
+                                <button type="button" id="btnFpOpenRack" class="btn btn-ghost btn-sm">Otwórz widok U</button>
+                            </div>
+                        </div>
+                        <div class="rack-layout-inputs">
+                            <label>X (m) <input type="number" id="fpPosX" step="0.1" min="0" /></label>
+                            <label>Y (m) <input type="number" id="fpPosY" step="0.1" min="0" /></label>
+                            <label>Szer. (m) <input type="number" id="fpWidth" step="0.1" min="0.4" max="2.0" /></label>
+                            <label>Głęb. (m) <input type="number" id="fpDepth" step="0.1" min="0.4" max="2.0" /></label>
+                            <button type="button" id="btnFpSave" class="btn btn-primary btn-sm">Zastosuj</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: NOWA SZAFA -->
+    <div id="rackModal" class="modal-backdrop hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Nowa szafa serwerowa 19"</h3>
+                <button id="btnCloseRackModal" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+            <form id="rackForm" class="form-grid">
+                <div class="form-group full">
+                    <label for="newRackName">Nazwa szafy</label>
+                    <input type="text" id="newRackName" placeholder="np. Szafa C (Produkcyjna)" required />
+                </div>
+                <div class="form-group">
+                    <label for="newRackCapU">Wysokość (U)</label>
+                    <input type="number" id="newRackCapU" value="42" min="6" max="48" required />
+                </div>
+                <div class="form-group">
+                    <label for="newRackMaxW">Limit mocy (W)</label>
+                    <input type="number" id="newRackMaxW" value="10000" min="500" required />
+                </div>
+                <div class="form-group">
+                    <label for="newRackMaxKg">Maks. udźwig (kg)</label>
+                    <input type="number" id="newRackMaxKg" value="1000" min="50" required />
+                </div>
+                <div class="form-group">
+                    <label for="newRackMaxBtu">Chłodzenie (BTU/h)</label>
+                    <input type="number" id="newRackMaxBtu" value="35000" min="1000" required />
+                </div>
+                <div class="form-actions full">
+                    <button type="submit" class="btn btn-primary">Utwórz szafę</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="topology.js"></script>
+    <script src="floorplan.js"></script>
+</body>
+</html>

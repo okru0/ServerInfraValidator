@@ -36,6 +36,12 @@ namespace ServerInfraValidator.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double>("RoomLengthM")
+                        .HasColumnType("float");
+
+                    b.Property<double>("RoomWidthM")
+                        .HasColumnType("float");
+
                     b.HasKey("ID");
 
                     b.ToTable("Datacenters");
@@ -50,6 +56,9 @@ namespace ServerInfraValidator.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("HeightInU")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxOutputPowerW")
                         .HasColumnType("int");
 
                     b.Property<string>("Name")
@@ -68,11 +77,53 @@ namespace ServerInfraValidator.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
+                    b.Property<double>("WeightKg")
+                        .HasColumnType("float");
+
                     b.HasKey("Id");
 
                     b.HasIndex("RackId");
 
                     b.ToTable("Devices");
+                });
+
+            modelBuilder.Entity("ServerInfraValidator.Models.DeviceTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("HeightInU")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Manufacturer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MaxOutputPowerW")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PowerDrawW")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<double>("WeightKg")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DeviceTemplates");
                 });
 
             modelBuilder.Entity("ServerInfraValidator.Models.NetworkConnection", b =>
@@ -143,12 +194,33 @@ namespace ServerInfraValidator.Migrations
                     b.Property<int>("DatacenterId")
                         .HasColumnType("int");
 
+                    b.Property<double>("DepthM")
+                        .HasColumnType("float");
+
+                    b.Property<double>("MaxCoolingCapacityBtu")
+                        .HasColumnType("float");
+
                     b.Property<int>("MaxPowerCapacityW")
                         .HasColumnType("int");
+
+                    b.Property<double>("MaxWeightKg")
+                        .HasColumnType("float");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("PosXM")
+                        .HasColumnType("float");
+
+                    b.Property<double>("PosYM")
+                        .HasColumnType("float");
+
+                    b.Property<int>("RotationDeg")
+                        .HasColumnType("int");
+
+                    b.Property<double>("WidthM")
+                        .HasColumnType("float");
 
                     b.HasKey("Id");
 

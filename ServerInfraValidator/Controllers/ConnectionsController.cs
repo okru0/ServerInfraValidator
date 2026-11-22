@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ServerInfraValidator.Data;
+using ServerInfraValidator.DTOs;
 using ServerInfraValidator.Models;
 
 namespace ServerInfraValidator.Controllers
@@ -27,15 +28,36 @@ namespace ServerInfraValidator.Controllers
         }
 
         [HttpPost("power")]
-        public async Task<IActionResult> ConnectPower([FromBody] PowerConnection connection)
+        public async Task<IActionResult> ConnectPower([FromBody] CreatePowerConnectionDto dto)
         {
-            if (connection.ConsumerDeviceId == connection.ProviderDeviceId)
+            if (dto.ConsumerDeviceId == dto.ProviderDeviceId)
                 return BadRequest("Nie można podłączyć urządzenia samego do siebie.");
 
-            bool exists = await _context.Devices.AnyAsync(d => d.Id == connection.ConsumerDeviceId) &&
-                          await _context.Devices.AnyAsync(d => d.Id == connection.ProviderDeviceId);
+            var consumer = await _context.Devices.FindAsync(dto.ConsumerDeviceId);
+            var provider = await _context.Devices.FindAsync(dto.ProviderDeviceId);
 
-            if (!exists) return BadRequest("Jedno z urządzeń nie istnieje.");
+            if (consumer == null || provider == null)
+                return BadRequest("Jedno z urządzeń nie istnieje.");
+
+            if (provider.Type != DeviceType.PDU && provider.Type != DeviceType.UPS)
+                return BadRequest($"Urządzenie '{provider.Name}' ({provider.Type}) nie może dostarczać zasilania (wymagane PDU lub UPS).");
+
+            if (consumer.Type == DeviceType.UPS && provider.Type == DeviceType.PDU)
+                return BadRequest("Nieprawidłowa hierarchia: listwa PDU nie może zasilać zasilacza UPS.");
+
+            bool psuAlreadyUsed = await _context.PowerConnections.AnyAsync(p =>
+                p.ConsumerDeviceId == dto.ConsumerDeviceId &&
+                p.PsuIdentifier.ToLower() == dto.PsuIdentifier.Trim().ToLower());
+
+            if (psuAlreadyUsed)
+                return BadRequest($"Wejście '{dto.PsuIdentifier}' w urządzeniu '{consumer.Name}' jest już podłączone.");
+
+            var connection = new PowerConnection
+            {
+                ConsumerDeviceId = dto.ConsumerDeviceId,
+                ProviderDeviceId = dto.ProviderDeviceId,
+                PsuIdentifier = dto.PsuIdentifier.Trim()
+            };
 
             _context.PowerConnections.Add(connection);
             await _context.SaveChangesAsync();
@@ -64,15 +86,33 @@ namespace ServerInfraValidator.Controllers
         }
 
         [HttpPost("network")]
-        public async Task<IActionResult> ConnectNetwork([FromBody] NetworkConnection connection)
+        public async Task<IActionResult> ConnectNetwork([FromBody] CreateNetworkConnectionDto dto)
         {
-            if (connection.SourceDeviceId == connection.TargetDeviceId)
+            if (dto.SourceDeviceId == dto.TargetDeviceId)
                 return BadRequest("Nie można podłączyć urządzenia samego do siebie.");
 
-            bool exists = await _context.Devices.AnyAsync(d => d.Id == connection.SourceDeviceId) &&
-                          await _context.Devices.AnyAsync(d => d.Id == connection.TargetDeviceId);
+            var source = await _context.Devices.FindAsync(dto.SourceDeviceId);
+            var target = await _context.Devices.FindAsync(dto.TargetDeviceId);
 
-            if (!exists) return BadRequest("Jedno z urządzeń nie istnieje.");
+            if (source == null || target == null)
+                return BadRequest("Jedno z urządzeń nie istnieje.");
+
+            if (target.Type != DeviceType.Switch && target.Type != DeviceType.Router)
+                return BadRequest($"Urządzenie docelowe '{target.Name}' ({target.Type}) musi być switchem lub routerem.");
+
+            bool portAlreadyUsed = await _context.NetworkConnections.AnyAsync(n =>
+                n.SourceDeviceId == dto.SourceDeviceId &&
+                n.PortInfo.ToLower() == dto.PortInfo.Trim().ToLower());
+
+            if (portAlreadyUsed)
+                return BadRequest($"Port '{dto.PortInfo}' w urządzeniu '{source.Name}' jest już zajęty.");
+
+            var connection = new NetworkConnection
+            {
+                SourceDeviceId = dto.SourceDeviceId,
+                TargetDeviceId = dto.TargetDeviceId,
+                PortInfo = dto.PortInfo.Trim()
+            };
 
             _context.NetworkConnections.Add(connection);
             await _context.SaveChangesAsync();

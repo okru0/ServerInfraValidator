@@ -10,6 +10,7 @@ namespace ServerInfraValidator.Data
         public DbSet<Datacenter> Datacenters { get; set; }
         public DbSet<Rack> Racks { get; set; }
         public DbSet<Device> Devices { get; set; }
+        public DbSet<DeviceTemplate> DeviceTemplates { get; set; }
         public DbSet<PowerConnection> PowerConnections { get; set; }
         public DbSet<NetworkConnection> NetworkConnections { get; set; }
 
