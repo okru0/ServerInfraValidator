@@ -2,6 +2,7 @@
 
 namespace ServerInfraValidator.DTOs
 {
+    // [AI: Gemini] Pomoc przy wygenerowaniu powtarzalnych struktur klas DTO (zweryfikowano i dopasowano do modelu encji).
     public class CreateDatacenterDto
     {
         public required string Name { get; set; }

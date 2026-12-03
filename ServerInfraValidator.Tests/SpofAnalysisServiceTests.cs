@@ -6,6 +6,7 @@ using Xunit;
 
 namespace ServerInfraValidator.Tests
 {
+    // [AI: Gemini] Pomoc przy opracowaniu szablonów testów xUnit dla scenariuszy grafowych SPOF i N-1; dane testowe i asercje zweryfikowane przez autora.
     public class SpofAnalysisServiceTests
     {
         private static AppDbContext CreateInMemoryContext()

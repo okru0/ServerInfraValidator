@@ -16,6 +16,7 @@ namespace ServerInfraValidator.Controllers
         }
 
         [HttpPost("seed")]
+        // [AI: Gemini] Wsparcie przy przygotowaniu powtarzalnego kodu inicjalizującego urządzenia i okablowanie scenariusza demonstracyjnego.
         public async Task<IActionResult> SeedDemoInfrastructure()
         {
             _context.PowerConnections.RemoveRange(_context.PowerConnections);

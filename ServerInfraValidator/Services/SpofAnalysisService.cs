@@ -181,6 +181,7 @@ namespace ServerInfraValidator.Services
             return loads;
         }
 
+        // [AI: Gemini] Wsparcie przy refaktoryzacji rekurencyjnego rozpływu mocy z kontrolą odwiedzonych węzłów (pathVisited) chroniącą przed cyklami.
         private void DistributePower(
             int currentId,
             double watts,
@@ -206,6 +207,7 @@ namespace ServerInfraValidator.Services
             }
         }
 
+        // [AI: Gemini] Konsultacja dekompozycji algorytmu wykrywania punktów SPOF oraz pętli w grafie skierowanym (BFS).
         private void AnalyzeChainSpof(
             int deviceId,
             string layerName,

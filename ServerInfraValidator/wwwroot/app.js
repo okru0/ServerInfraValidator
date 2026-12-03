@@ -19,6 +19,7 @@ let state = {
     templates: []
 };
 
+// [AI: Gemini] Wsparcie przy implementacji wspólnej obsługi zapytań fetch/błędów HTTP oraz powtarzalnego wiązania formularzy DOM.
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, {
         headers: { "Content-Type": "application/json", ...(options.headers || {}) },

@@ -76,6 +76,7 @@ namespace ServerInfraValidator.Controllers
             return Ok(new { Message = $"Dodano {added} domyślnych modeli do katalogu sprzętu.", AddedCount = added });
         }
 
+        // [AI: Gemini] Wygenerowanie listy 17 przykładowych modeli sprzętu i ich parametrów katalogowych (zweryfikowano pod kątem spójności typów).
         public static async Task<int> SeedDefaultTemplatesAsync(AppDbContext context)
         {
             var defaults = new List<DeviceTemplate>

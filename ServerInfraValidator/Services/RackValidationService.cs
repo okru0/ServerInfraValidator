@@ -24,6 +24,7 @@ namespace ServerInfraValidator.Services
             return (norm == 90 || norm == 270) ? (depthM, widthM) : (widthM, depthM);
         }
 
+        // [AI: Gemini] Konsultacja obsługi tolerancji zmiennoprzecinkowej (Eps) w teście kolizji AABB dla szaf ustawianych na styk.
         public async Task<ValidationResult> ValidateRackPlacementAsync(
             int datacenterId,
             double posX,

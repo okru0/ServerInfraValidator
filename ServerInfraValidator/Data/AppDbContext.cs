@@ -14,6 +14,7 @@ namespace ServerInfraValidator.Data
         public DbSet<PowerConnection> PowerConnections { get; set; }
         public DbSet<NetworkConnection> NetworkConnections { get; set; }
 
+        // [AI: Gemini] Konsultacja konfiguracji kluczy obcych (DeleteBehavior.Restrict) w celu obejścia ograniczeń kaskadowego usuwania w SQL Server.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

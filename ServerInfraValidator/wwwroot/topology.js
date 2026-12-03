@@ -233,6 +233,7 @@ window.renderTopology = function () {
         pairCounts.set(key, (pairCounts.get(key) || 0) + 1);
     }
 
+    // [AI: Gemini] Pomoc przy obliczeniach geometrii SVG (krzywe Béziera oraz rozsuwanie równoległych krawędzi połączeń).
     let edgesSvg = "";
     for (const e of edges) {
         const p1 = pos.get(e.parentId);

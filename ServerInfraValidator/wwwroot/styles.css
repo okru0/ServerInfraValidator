@@ -1,4 +1,6 @@
-﻿:root {
+﻿/* [AI: Gemini] Wsparcie przy przygotowaniu arkusza stylów CSS (ciemny motyw, siatka layoutu, paski metryk i komponenty zakładek). */
+
+:root {
     --bg: #0f172a;
     --surface: #1e293b;
     --surface-2: #0b1220;

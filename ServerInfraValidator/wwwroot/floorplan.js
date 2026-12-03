@@ -217,6 +217,7 @@ async function saveRackLayout(rackId, payload) {
     }
 }
 
+// [AI: Gemini] Wsparcie przy algorytmie zawijania etykiet wąskich szaf i dopasowaniu masek clipPath w SVG.
 function formatRackLabelLines(name, maxChars, maxLines) {
     let clean = name.trim();
     if (clean.length > maxChars && clean.includes("(")) {
@@ -596,6 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         floorState.selectedRackId = d.rackId;
 
+        // [AI: Gemini] Pomoc w zdiagnozowaniu zaniku zdarzenia dblclick po przerysowaniu SVG i zastąpieniu go pomiarem odstępu kliknięć.
         if (!d.moved) {
             const now = Date.now();
             const isDoubleClick = (floorState.lastClickRackId === d.rackId) && (now - floorState.lastClickTime < 350);

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace ServerInfraValidator.Tests
 {
+    // [AI: Gemini] Pomoc przy opracowaniu szablonów testów xUnit (wzorzec Arrange-Act-Assert) i konfiguracji kontekstu InMemory; przypadki brzegowe zweryfikowane i dostosowane przez autora.
     public class RackValidationServiceTests
     {
         private static AppDbContext CreateInMemoryContext()
