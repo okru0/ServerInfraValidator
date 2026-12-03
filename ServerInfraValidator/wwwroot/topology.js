@@ -1,5 +1,5 @@
 ﻿const topoState = {
-    mode: "power", // "power" | "network"
+    mode: "power",    
     failedNodeId: null,
     lastRackId: null
 };
@@ -12,11 +12,11 @@ const PAD_X = 24;
 const PAD_Y = 26;
 
 const TYPE_ACCENTS = {
-    0: "#3b82f6", // Server
-    1: "#14b8a6", // Switch
-    2: "#f59e0b", // PDU
-    3: "#8b5cf6", // UPS
-    4: "#6366f1"  // Router
+    0: "#3b82f6",  
+    1: "#14b8a6",  
+    2: "#f59e0b",  
+    3: "#8b5cf6",  
+    4: "#6366f1"   
 };
 
 function getAllKnownDevicesMap() {
@@ -45,7 +45,6 @@ function getUpstreamSet(startId, graphMap, excludedId) {
 }
 
 function evaluateSimulation(nodes, edges, mode, failedId) {
-    // graphMap: dziecko (consumer/source) -> lista rodziców (provider/target)
     const graphMap = new Map();
     for (const n of nodes) graphMap.set(n.id, []);
     for (const e of edges) {
@@ -57,7 +56,6 @@ function evaluateSimulation(nodes, edges, mode, failedId) {
         ? (d.type === 2 || d.type === 3)
         : (d.type === 1 || d.type === 4);
 
-    // Korzenie to urządzenia infrastrukturalne bez dalszego zasilania/uplinku w górę
     const roots = new Set(
         nodes
             .filter(d => isInfraSource(d) && (graphMap.get(d.id)?.length || 0) === 0)
@@ -80,7 +78,6 @@ function evaluateSimulation(nodes, edges, mode, failedId) {
         }
     }
 
-    // Przeliczanie na żywo rozpływu mocy w watach (dla trybu zasilania)
     const liveLoads = new Map();
     if (mode === "power") {
         const distribute = (currId, watts, pathVisited) => {
@@ -128,7 +125,6 @@ window.renderTopology = function () {
     const rackIds = new Set(rackDevices.map(d => d.id));
     const mode = topoState.mode;
 
-    // Dobór połączeń i węzłów dla bieżącej warstwy
     let edges = [];
     const nodeMap = new Map();
 
@@ -168,19 +164,18 @@ window.renderTopology = function () {
         return;
     }
 
-    // Podział na poziomy (warstwy hierarchii z góry na dół)
     let tiers;
     if (mode === "power") {
         tiers = [
-            nodes.filter(d => d.type === 3), // UPS
-            nodes.filter(d => d.type === 2), // PDU
-            nodes.filter(d => d.type === 0 || d.type === 1 || d.type === 4) // Odbiorniki
+            nodes.filter(d => d.type === 3),  
+            nodes.filter(d => d.type === 2),  
+            nodes.filter(d => d.type === 0 || d.type === 1 || d.type === 4)  
         ].filter(t => t.length > 0);
     } else {
         tiers = [
-            nodes.filter(d => d.type === 4), // Router
-            nodes.filter(d => d.type === 1), // Switch
-            nodes.filter(d => d.type === 0)  // Serwer
+            nodes.filter(d => d.type === 4),  
+            nodes.filter(d => d.type === 1),  
+            nodes.filter(d => d.type === 0)   
         ].filter(t => t.length > 0);
     }
 
@@ -211,7 +206,6 @@ window.renderTopology = function () {
 
     const sim = evaluateSimulation(nodes, edges, mode, topoState.failedNodeId);
 
-    // Banner symulacji
     if (topoState.failedNodeId !== null && nodeMap.has(topoState.failedNodeId)) {
         const failedDev = nodeMap.get(topoState.failedNodeId);
         const deadServers = nodes.filter(n => n.type === 0 && !sim.aliveIds.has(n.id));
@@ -232,7 +226,6 @@ window.renderTopology = function () {
         btnReset.classList.add("hidden");
     }
 
-    // Grupowanie równoległych kabli między tą samą parą urządzeń (np. eth0 i eth1 do tego samego switcha)
     const pairCounts = new Map();
     const pairIndex = new Map();
     for (const e of edges) {
@@ -240,7 +233,6 @@ window.renderTopology = function () {
         pairCounts.set(key, (pairCounts.get(key) || 0) + 1);
     }
 
-    // Rysowanie krawędzi (kabli)
     let edgesSvg = "";
     for (const e of edges) {
         const p1 = pos.get(e.parentId);
@@ -286,7 +278,6 @@ window.renderTopology = function () {
         `;
     }
 
-    // Rysowanie węzłów (urządzeń)
     let nodesSvg = "";
     for (const dev of nodes) {
         const p = pos.get(dev.id);
@@ -302,7 +293,6 @@ window.renderTopology = function () {
         let isOverloadedNow = mode === "power" && dev.maxOutputPowerW > 0 && liveLoad > dev.maxOutputPowerW;
         let isOverloadedN1 = mode === "power" && overloadedSet.has(dev.id);
 
-        // Kolory ramki i etykiety statusu
         let borderColor = "#22c55e";
         let bgFill = "#111c33";
         let badgeText = "";
@@ -341,7 +331,6 @@ window.renderTopology = function () {
             badgeColor = "#991b1b";
         }
 
-        // Dolna linia metryk na kafelku
         let subInfo = `${TYPE_NAMES[dev.type]} • U${dev.startU}`;
         if (mode === "power") {
             if (dev.type === 2 || dev.type === 3) {

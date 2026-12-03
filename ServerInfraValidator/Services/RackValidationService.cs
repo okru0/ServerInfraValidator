@@ -46,14 +46,12 @@ namespace ServerInfraValidator.Services
 
             var (effW, effD) = GetEffectiveFootprint(widthM, depthM, normRot);
 
-            // 1. Sprawdzenie granic pomieszczenia
             if (posX < -Eps || posY < -Eps || posX + effW > dc.RoomWidthM + Eps || posY + effD > dc.RoomLengthM + Eps)
             {
                 return new ValidationResult(false,
                     $"Szafa ({effW:F2}m × {effD:F2}m w punkcie X={posX:F2}m, Y={posY:F2}m) wystaje poza granice pomieszczenia ({dc.RoomWidthM:F2}m × {dc.RoomLengthM:F2}m).");
             }
 
-            // 2. Sprawdzenie kolizji 2D (AABB) z innymi szafami w serwerowni
             var otherRacks = await _context.Racks
                 .Where(r => r.DatacenterId == datacenterId && (!excludeRackId.HasValue || r.Id != excludeRackId.Value))
                 .ToListAsync();

@@ -109,7 +109,6 @@ namespace ServerInfraValidator.Services
             var overloadedSet = new HashSet<int>();
             var maxFailoverLoads = new Dictionary<int, double>();
 
-            // 1. Stan normalny
             var normalLoads = CalculatePowerLoads(allDevices, powerGraph, rootSources, excludedDeviceId: null);
             foreach (var nodeId in relevantPowerNodes)
             {
@@ -126,7 +125,6 @@ namespace ServerInfraValidator.Services
                 }
             }
 
-            // 2. Symulacja awarii N-1
             foreach (var failedNodeId in relevantPowerNodes)
             {
                 var failedDevice = allDevices[failedNodeId];

@@ -27,7 +27,6 @@
     <div id="toastContainer" class="toast-container"></div>
 
     <main class="workspace">
-        <!-- LEWA KOLUMNA: WIZUALIZACJA SZAFY RACK U-PO-U -->
         <section class="panel rack-panel">
             <div class="panel-header">
                 <div>
@@ -50,9 +49,7 @@
             </div>
         </section>
 
-        <!-- PRAWA KOLUMNA: METRYKI + ZAKŁADKI STEROWANIA -->
         <section class="right-column">
-            <!-- KARTY METRYK -->
             <div class="metrics-grid">
                 <div class="metric-card">
                     <div class="metric-top">
@@ -84,7 +81,6 @@
                 </div>
             </div>
 
-            <!-- ZAKŁADKI -->
             <div class="panel tabs-panel">
                 <div class="tabs-nav">
                     <button class="tab-btn active" data-tab="tab-spof">
@@ -97,7 +93,6 @@
                     <button class="tab-btn" data-tab="tab-floorplan">Plan pokoju 2D</button>
                 </div>
 
-                <!-- ZAKŁADKA 1: RAPORT SPOF -->
                 <div id="tab-spof" class="tab-content active">
                     <div id="spofStatusBanner" class="status-banner neutral">
                         Wybierz szafę, aby uruchomić analizę redundancji.
@@ -114,7 +109,6 @@
                     </div>
                 </div>
 
-                <!-- ZAKŁADKA: GRAF TOPOLOGII I SYMULATOR N-1 -->
                 <div id="tab-topology" class="tab-content">
                     <div class="topo-toolbar">
                         <div class="topo-mode-group">
@@ -137,7 +131,6 @@
                     <div id="topologyCanvas" class="topology-canvas"></div>
                 </div>
 
-                <!-- ZAKŁADKA 2: URZĄDZENIA -->
                 <div id="tab-devices" class="tab-content">
                     <div class="catalog-picker">
                         <select id="templateSelect" title="Wybierz model z katalogu SQL">
@@ -200,7 +193,6 @@
                     </form>
                 </div>
 
-                <!-- ZAKŁADKA 3: OKABLOWANIE -->
                 <div id="tab-cables" class="tab-content">
                     <div class="cables-grid">
                         <div class="cable-box">
@@ -231,7 +223,6 @@
                     </div>
                 </div>
 
-                <!-- ZAKŁADKA 4: KATALOG SPRZĘTU -->
                 <div id="tab-catalog" class="tab-content">
                     <div class="catalog-toolbar">
                         <select id="catalogFilterType" title="Filtruj po typie">
@@ -297,7 +288,6 @@
                     <div id="catalogList" class="catalog-list"></div>
                 </div>
 
-                <!-- ZAKŁADKA 5: PLAN POKOJU 2D -->
                 <div id="tab-floorplan" class="tab-content">
                     <div class="floor-toolbar">
                         <form id="roomDimsForm" class="room-dims-form">
@@ -352,7 +342,6 @@
         </section>
     </main>
 
-    <!-- MODAL: NOWA SZAFA -->
     <div id="rackModal" class="modal-backdrop hidden">
         <div class="modal">
             <div class="modal-header">

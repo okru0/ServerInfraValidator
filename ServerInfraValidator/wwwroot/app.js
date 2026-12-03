@@ -19,7 +19,6 @@ let state = {
     templates: []
 };
 
-// --- POMOCNIKI API I UI ---
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, {
         headers: { "Content-Type": "application/json", ...(options.headers || {}) },
@@ -88,7 +87,6 @@ function updateTplMaxOutVisibility() {
     }
 }
 
-// --- ŁADOWANIE DANYCH ---
 async function loadAll(preferredRackId = null) {
     try {
         const [datacenters, racks, powerConns, netConns, templates] = await Promise.all([
@@ -155,7 +153,6 @@ async function reloadTemplates() {
     renderCatalog();
 }
 
-// --- RENDEROWANIE UI ---
 function renderRackSelector() {
     const select = document.getElementById("rackSelect");
     if (state.racks.length === 0) {
@@ -373,7 +370,6 @@ function renderCablesTab() {
         : `<li class="muted">Brak połączeń sieciowych w tej szafie.</li>`;
 }
 
-// --- KATALOG SPRZĘTU ---
 function applyTemplateToDeviceForm(tpl) {
     document.getElementById("devName").value = `${tpl.manufacturer} ${tpl.modelName}`;
     document.getElementById("devType").value = tpl.type;
@@ -447,7 +443,6 @@ window.deleteTemplate = async (id) => {
     }
 };
 
-// --- FORMULARZ URZĄDZEŃ ---
 function openDeviceForEdit(dev) {
     state.selectedDeviceId = dev.id;
     document.getElementById("devId").value = dev.id;
@@ -488,7 +483,6 @@ function resetDeviceForm() {
     if (state.currentRack) renderRackChassis();
 }
 
-// --- AKCJE USUWANIA KABLI ---
 window.deletePowerConn = async (id) => {
     try {
         await apiFetch(`/api/Connections/power/${id}`, { method: "DELETE" });
@@ -509,7 +503,6 @@ window.deleteNetConn = async (id) => {
     }
 };
 
-// --- ZDARZENIA DOM ---
 document.addEventListener("DOMContentLoaded", () => {
     updateMaxOutVisibility();
     updateTplMaxOutVisibility();
@@ -597,8 +590,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.getElementById("devType").addEventListener("change", updateMaxOutVisibility);
-
-    // Katalog sprzętu
     document.getElementById("tplType")?.addEventListener("change", updateTplMaxOutVisibility);
     document.getElementById("catalogFilterType")?.addEventListener("change", renderCatalog);
 
@@ -673,7 +664,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Zapis / edycja urządzenia
     document.getElementById("deviceForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!state.currentRackId) {
@@ -728,7 +718,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Podpinanie kabla zasilającego
     document.getElementById("powerConnForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const errEl = document.getElementById("powerConnError");
@@ -751,7 +740,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Podpinanie kabla sieciowego
     document.getElementById("netConnForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const errEl = document.getElementById("netConnError");

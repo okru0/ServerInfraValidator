@@ -1,5 +1,5 @@
 ﻿const floorState = {
-    mode: "spof", // "spof" | "heat"
+    mode: "spof",
     showAisles: true,
     selectedRackId: null,
     spofByRack: new Map(),
@@ -160,7 +160,6 @@ function checkClearanceAdvisories(racks, roomW, roomL) {
             warnings.push(`Szafa '${item.rack.name}': mniej niż 0.8 m przestrzeni dostępowej z tyłu (ciepły korytarz).`);
         }
 
-        // Konflikt termiczny: gorące powietrze z tyłu innej szafy trafia do zimnego korytarza tej szafy
         for (const other of items) {
             if (other.rack.rackId === item.rack.rackId) continue;
             if (rectsOverlap(c, other.zones.hot, eps)) {
@@ -289,7 +288,6 @@ function drawFloorPlanSvg() {
     const svgW = innerW + FP_MARGIN * 2;
     const svgH = innerH + FP_MARGIN * 2;
 
-    // Siatka metryczna
     let gridSvg = "";
     for (let x = 0; x <= roomW + 0.001; x = Math.round((x + 0.5) * 10) / 10) {
         const px = FP_MARGIN + x * scale;
@@ -312,7 +310,6 @@ function drawFloorPlanSvg() {
         }
     }
 
-    // Strefy serwisowe
     let aislesSvg = "";
     if (floorState.showAisles) {
         for (const r of racks) {
@@ -329,7 +326,6 @@ function drawFloorPlanSvg() {
         }
     }
 
-    // Szafy Rack + indywidualne maski przycinania tekstu (clipPath)
     let rackClipsSvg = "";
     let racksSvg = "";
     for (const r of racks) {
@@ -348,7 +344,7 @@ function drawFloorPlanSvg() {
         const fx2 = (z.frontBar.x2 - g.posXM) * scale;
         const fy2 = (z.frontBar.y2 - g.posYM) * scale;
 
-        // Zawsze poziome etykiety dopasowane do szerokości szafy (zawijanie max 2 linie)
+
         const textMaxW = rw - 8;
         const fontSize = textMaxW < 42 ? 8.5 : 9.5;
         const maxChars = Math.max(3, Math.floor(textMaxW / (fontSize * 0.58)));
@@ -417,7 +413,6 @@ function drawFloorPlanSvg() {
         </svg>
     `;
 
-    // Podpięcie drag & drop
     const svgEl = document.getElementById("floorplanSvg");
     svgEl.querySelectorAll(".fp-rack").forEach(el => {
         el.addEventListener("mousedown", (e) => {
@@ -472,7 +467,7 @@ window.renderFloorPlan = async function () {
                 if (rep) floorState.spofByRack.set(rep.rackId, rep);
             });
         } catch {
-            // Jeśli pojedynczy raport zawiedzie, rysujemy z dostępnych danych
+
         }
     }
     drawFloorPlanSvg();

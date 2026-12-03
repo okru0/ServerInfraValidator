@@ -18,7 +18,6 @@ namespace ServerInfraValidator.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Wyłączenie kaskadowego usuwania dla połączeń sieciowych
             modelBuilder.Entity<NetworkConnection>()
                 .HasOne(n => n.SourceDevice)
                 .WithMany()
@@ -31,7 +30,6 @@ namespace ServerInfraValidator.Data
                 .HasForeignKey(n => n.TargetDeviceId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Wyłączenie kaskadowego usuwania dla połączeń zasilania
             modelBuilder.Entity<PowerConnection>()
                 .HasOne(p => p.ConsumerDevice)
                 .WithMany()

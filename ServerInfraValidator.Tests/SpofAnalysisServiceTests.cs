@@ -101,7 +101,6 @@ namespace ServerInfraValidator.Tests
             using var context = CreateInMemoryContext();
             var rack = await CreateRackAsync(context);
 
-            // Dwa osobne PDU, ale oba podpięte do jednego wspólnego UPS-a
             var sharedUps = new Device { RackId = rack.Id, Name = "UPS-Wspolny", Type = DeviceType.UPS, StartU = 1, HeightInU = 3, MaxOutputPowerW = 5000 };
             var pduA = new Device { RackId = rack.Id, Name = "PDU-A", Type = DeviceType.PDU, StartU = 5, HeightInU = 1, MaxOutputPowerW = 3600 };
             var pduB = new Device { RackId = rack.Id, Name = "PDU-B", Type = DeviceType.PDU, StartU = 6, HeightInU = 1, MaxOutputPowerW = 3600 };
@@ -152,7 +151,6 @@ namespace ServerInfraValidator.Tests
                 new PowerConnection { ConsumerDeviceId = srv.Id, ProviderDeviceId = pdu1.Id, PsuIdentifier = "PSU-1" },
                 new PowerConnection { ConsumerDeviceId = srv.Id, ProviderDeviceId = pdu2.Id, PsuIdentifier = "PSU-2" }
             );
-            // 2 karty sieciowe, ale obie wpięte do tego samego switcha
             context.NetworkConnections.AddRange(
                 new NetworkConnection { SourceDeviceId = srv.Id, TargetDeviceId = singleSw.Id, PortInfo = "eth0" },
                 new NetworkConnection { SourceDeviceId = srv.Id, TargetDeviceId = singleSw.Id, PortInfo = "eth1" }
@@ -180,7 +178,6 @@ namespace ServerInfraValidator.Tests
             context.Devices.AddRange(pduA, pduB, srv);
             await context.SaveChangesAsync();
 
-            // Pętla zasilania: PDU-A -> PDU-B -> PDU-A (brak źródła root)
             context.PowerConnections.AddRange(
                 new PowerConnection { ConsumerDeviceId = pduA.Id, ProviderDeviceId = pduB.Id, PsuIdentifier = "IN-1" },
                 new PowerConnection { ConsumerDeviceId = pduB.Id, ProviderDeviceId = pduA.Id, PsuIdentifier = "IN-1" },
@@ -202,7 +199,6 @@ namespace ServerInfraValidator.Tests
             using var context = CreateInMemoryContext();
             var rack = await CreateRackAsync(context);
 
-            // Każde PDU wytrzymuje 1500W. Łączny pobór serwerów = 2000W (po 1000W normalnie, 2000W w N-1).
             var pdu1 = new Device { RackId = rack.Id, Name = "PDU-1500A", Type = DeviceType.PDU, StartU = 1, HeightInU = 1, MaxOutputPowerW = 1500 };
             var pdu2 = new Device { RackId = rack.Id, Name = "PDU-1500B", Type = DeviceType.PDU, StartU = 2, HeightInU = 1, MaxOutputPowerW = 1500 };
             var sw1 = new Device { RackId = rack.Id, Name = "SW-1", Type = DeviceType.Switch, StartU = 41, HeightInU = 1 };
@@ -232,7 +228,7 @@ namespace ServerInfraValidator.Tests
 
             Assert.NotNull(report);
             Assert.False(report.IsHealthy);
-            Assert.Equal(0, report.ServersWithSpof); // Topologicznie 2N jest OK
+            Assert.Equal(0, report.ServersWithSpof);     
             Assert.Equal(1000, report.NormalPowerLoadsW[pdu1.Id]);
             Assert.Equal(2000, report.FailoverPowerLoadsW[pdu1.Id]);
             Assert.Contains(pdu1.Id, report.OverloadedPowerNodeIds);

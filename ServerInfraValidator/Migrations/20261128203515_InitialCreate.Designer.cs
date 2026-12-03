@@ -11,8 +11,8 @@ using ServerInfraValidator.Data;
 namespace ServerInfraValidator.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261122201654_AddRoomFloorPlan")]
-    partial class AddRoomFloorPlan
+    [Migration("20261128203515_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

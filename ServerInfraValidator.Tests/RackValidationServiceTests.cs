@@ -89,7 +89,7 @@ namespace ServerInfraValidator.Tests
                 Name = "Istniejący Serwer",
                 Type = DeviceType.Server,
                 StartU = 10,
-                HeightInU = 2, // zajmuje U10-U11
+                HeightInU = 2,   
                 PowerDrawW = 500,
                 WeightKg = 20
             });
@@ -101,7 +101,7 @@ namespace ServerInfraValidator.Tests
                 RackId = rack.Id,
                 Name = "Nowy Serwer",
                 Type = DeviceType.Server,
-                StartU = 11, // nachodzi na U11
+                StartU = 11,    
                 HeightInU = 2,
                 PowerDrawW = 500,
                 WeightKg = 20
@@ -124,7 +124,7 @@ namespace ServerInfraValidator.Tests
                 Name = "Serwer 1",
                 Type = DeviceType.Server,
                 StartU = 10,
-                HeightInU = 2, // U10-U11
+                HeightInU = 2,  
                 PowerDrawW = 500,
                 WeightKg = 20
             });
@@ -136,7 +136,7 @@ namespace ServerInfraValidator.Tests
                 RackId = rack.Id,
                 Name = "Serwer 2",
                 Type = DeviceType.Server,
-                StartU = 12, // dokładnie nad U11
+                StartU = 12,    
                 HeightInU = 2,
                 PowerDrawW = 500,
                 WeightKg = 20
@@ -160,7 +160,7 @@ namespace ServerInfraValidator.Tests
                 Name = "Za wysoki serwer",
                 Type = DeviceType.Server,
                 StartU = 41,
-                HeightInU = 3, // U41-U43 > 42U
+                HeightInU = 3,    
                 PowerDrawW = 500,
                 WeightKg = 20
             };
@@ -182,7 +182,7 @@ namespace ServerInfraValidator.Tests
                 Name = "Serwer Edytowany",
                 Type = DeviceType.Server,
                 StartU = 10,
-                HeightInU = 2, // U10-U11
+                HeightInU = 2,  
                 PowerDrawW = 500,
                 WeightKg = 20
             };
@@ -195,7 +195,7 @@ namespace ServerInfraValidator.Tests
                 RackId = rack.Id,
                 Name = "Serwer Edytowany",
                 Type = DeviceType.Server,
-                StartU = 11, // U11-U12 (nachodzi na starą pozycję samego siebie)
+                StartU = 11,        
                 HeightInU = 2,
                 PowerDrawW = 500,
                 WeightKg = 20
@@ -256,7 +256,7 @@ namespace ServerInfraValidator.Tests
                 StartU = 5,
                 HeightInU = 2,
                 PowerDrawW = 400,
-                WeightKg = 20 // 35 + 20 = 55 > 50 kg
+                WeightKg = 20         
             };
 
             var result = await service.ValidateDevicePlacementAsync(dto);
@@ -269,7 +269,6 @@ namespace ServerInfraValidator.Tests
         public async Task ValidateDevice_ExceedsCoolingBtuLimit_ReturnsFalse()
         {
             using var context = CreateInMemoryContext();
-            // Limit mocy pozwala na 5000W, ale chłodzenie ograniczone do 2000 BTU/h (~586W)
             var (_, rack) = await SeedBasicRackAsync(context, maxPowerW: 5000, maxCoolingBtu: 2000);
             var service = new RackValidationService(context);
 
@@ -280,7 +279,7 @@ namespace ServerInfraValidator.Tests
                 Type = DeviceType.Server,
                 StartU = 1,
                 HeightInU = 2,
-                PowerDrawW = 700, // 700 * 3.412 = 2388.4 BTU/h > 2000 BTU/h
+                PowerDrawW = 700,          
                 WeightKg = 20
             };
 
@@ -294,10 +293,9 @@ namespace ServerInfraValidator.Tests
         public async Task ValidateRack2D_SideBySideWithoutOverlap_ReturnsTrue()
         {
             using var context = CreateInMemoryContext();
-            var (dc, _) = await SeedBasicRackAsync(context); // Rack-01 w (1.0, 1.0) o wymiarach 0.6 x 1.0
+            var (dc, _) = await SeedBasicRackAsync(context);          
             var service = new RackValidationService(context);
 
-            // Stawiamy drugą szafę dokładnie na styk obok (X = 1.6)
             var result = await service.ValidateRackPlacementAsync(dc.ID, posX: 1.6, posY: 1.0, widthM: 0.6, depthM: 1.0, rotationDeg: 0);
 
             Assert.True(result.IsValid);
@@ -307,7 +305,7 @@ namespace ServerInfraValidator.Tests
         public async Task ValidateRack2D_OverlappingAnotherRack_ReturnsFalse()
         {
             using var context = CreateInMemoryContext();
-            var (dc, _) = await SeedBasicRackAsync(context); // Rack-01 w (1.0, 1.0), 0.6 x 1.0
+            var (dc, _) = await SeedBasicRackAsync(context);        
             var service = new RackValidationService(context);
 
             var result = await service.ValidateRackPlacementAsync(dc.ID, posX: 1.4, posY: 1.0, widthM: 0.6, depthM: 1.0, rotationDeg: 0);
@@ -320,11 +318,9 @@ namespace ServerInfraValidator.Tests
         public async Task ValidateRack2D_Rotated90DegExceedsRoomBoundary_ReturnsFalse()
         {
             using var context = CreateInMemoryContext();
-            var (dc, _) = await SeedBasicRackAsync(context); // Pokój 6.0m x 5.0m
+            var (dc, _) = await SeedBasicRackAsync(context);     
             var service = new RackValidationService(context);
 
-            // Przy 0° (0.6m szerokości) X=5.3 zmieściłoby się (5.3 + 0.6 = 5.9 <= 6.0),
-            // ale przy 90° efektywna szerokość to 1.0m (5.3 + 1.0 = 6.3 > 6.0)
             var result = await service.ValidateRackPlacementAsync(dc.ID, posX: 5.3, posY: 1.0, widthM: 0.6, depthM: 1.0, rotationDeg: 90);
 
             Assert.False(result.IsValid);

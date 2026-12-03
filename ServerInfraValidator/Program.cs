@@ -10,7 +10,6 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
 });
 
-// Rejestracja klasycznego Swaggera
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -24,7 +23,6 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    // Włączenie interfejsu graficznego
     app.UseSwagger();
     app.UseSwaggerUI();
 }
